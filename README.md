@@ -1,8 +1,29 @@
 # Audacity LRC 歌词导入
 
-在 Windows 版 Audacity 4.0.2 中，把 `.lrc` 歌词导入为标签轨道。每个文件创建一条以文件名命名的轨道，每句歌词对应一个时间区间。可以通过工具菜单选择文件，或启用首次拖放支持后把文件直接拖进工程。
+将 `.lrc` 文件拖入 Windows 版 Audacity 4.0.2 的工程，即可生成以文件名命名的标签轨道。每句歌词对应一个时间区间，也可以从工具菜单选择文件。
 
-**v1.0.2** 新增了随 Audacity 启动的原生模块。启动时成功加载模块后，可以直接将歌词拖入工程。
+## 一键安装或升级 · Windows x64
+
+**[下载安装包 ZIP](https://github.com/Jol3r/audacity-lrc-import/releases/download/v1.0.3/audacity-lrc-import-1.0.3-win64-installer.zip)** · [版本说明和校验值](https://github.com/Jol3r/audacity-lrc-import/releases/tag/v1.0.3)
+
+1. 保存工程并完全退出 Audacity，包括其他打开的实例。
+2. 将安装包 **全部解压** 到本地文件夹。请下载文件名以 `-installer.zip` 结尾的附件。GitHub 自动生成的 Source code 包没有编译好的 DLL。
+3. 双击解压文件夹中的 **`Install.cmd`**。看到成功提示后，从资源管理器重新打开 Audacity，新建工程并拖入 `examples\sample.lrc`。
+
+安装器只为当前 Windows 用户配置插件，无需管理员权限、联网、Node.js 或编译器。它会核对四个运行文件的 SHA-256，并完成以下操作。
+
+| 项目 | 安装结果 |
+| --- | --- |
+| 扩展 | 将清单、两个 JS 文件和原生 DLL 安装到 `%LOCALAPPDATA%\Audacity\Audacity4\extensions\lrc-lyrics-import\` |
+| 环境变量 | 把扩展专用 DLL 目录加入用户的 `AUDACITY_MODULES_PATH`，保留已有目录 |
+| 模块 | 在 `%APPDATA%\Audacity\Audacity4.ini` 中启用 `lrc_import`，记录 DLL 路径和修改时间 |
+| 快捷键 | 在 `%LOCALAPPDATA%\Audacity\Audacity4\shortcuts.xml` 中绑定 `Ctrl+Alt+Shift+L`，供拖放触发导入 |
+
+若其他操作已占用快捷键，安装器会停止。请先在 Audacity 中解决冲突，再退出软件重新安装。安装不会自动关闭工程或启动 Audacity。双击入口只对本次运行的 PowerShell 进程指定执行策略，不改动系统或用户的策略设置。
+
+**备份与恢复**　安装器把将要替换的文件和需要更改的用户环境变量原值备份到 `%LOCALAPPDATA%\Audacity\Audacity4\lrc-lyrics-import-backup\` 下的时间戳目录。写入或校验失败时会尝试自动回滚。若提示回滚失败，请保留安装窗口中列出的备份，再根据提示恢复对应文件。安装内容一致时，重复运行不会新建备份。
+
+扩展包含在 Audacity 进程里运行的原生 DLL。请只使用可信来源的安装包。v1.0.3 更新了安装流程，沿用 v1.0.2 的原生 DLL。
 
 ## 快速检查
 
@@ -16,13 +37,13 @@
 
 最后一行只有时间戳，用来结束第三个标签。导入完成后按一次 `Ctrl+Z` 可以撤销本次导入。
 
-## 安装
+## 手动安装（可选）
 
-适用于 **Windows x86-64**，目标版本为 **Audacity 4.0.2**。运行插件无需安装 Node.js 或编译器。扩展含在 Audacity 进程内运行的原生 DLL，请只使用可信来源的安装包。
+使用一键安装的用户可以跳过本节。
 
 ### 菜单导入
 
-1. 下载 `audacity-lrc-import-1.0.2-win64.mext`，完全退出 Audacity。升级前请备份旧扩展及下文提到的配置文件。
+1. 下载 [手动安装包 .mext](https://github.com/Jol3r/audacity-lrc-import/releases/download/v1.0.3/audacity-lrc-import-1.0.3-win64.mext)，完全退出 Audacity。升级前请备份旧扩展及下文提到的配置文件。
 2. 用 ZIP 解压工具将包内文件解压到 `%LOCALAPPDATA%\Audacity\Audacity4\extensions\lrc-lyrics-import\`。该目录下须直接包含 `manifest.json`、`main.js`、`lrc.js` 和 `platform\windows\x86_64\lrc_import.dll`。
 3. 启动 Audacity，新建或打开工程，选择 **工具 → 导入 LRC 歌词…**。只使用菜单时，到这里即可。
 
@@ -80,7 +101,13 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -municode -o build\native_drop_test.exe t
 .\build\native_drop_test.exe .\build\lrc_import_test.dll
 ```
 
-测试 DLL 只在独立进程的模拟窗口上使用。正式打包请使用 `build.cmd` 生成的 `platform\windows\x86_64\lrc_import.dll`，保留清单、两个 JS 文件、DLL 及其目录层级、快捷键示例、示例歌词、启动辅助脚本、说明和许可文件。把这些文件压缩为 ZIP 后将扩展名改为 `.mext`，不要套入外层目录。
+测试 DLL 只在独立进程的模拟窗口上使用。正式打包使用 `build.cmd` 生成的 `platform\windows\x86_64\lrc_import.dll`。以下命令使用 Python 3.9+ 和 Windows PowerShell 5.1，在 `dist` 下生成安装包并测试解压后的脚本。
+
+```powershell
+python tools/package.py
+Expand-Archive -LiteralPath dist/audacity-lrc-import-1.0.3-win64-installer.zip -DestinationPath build/check -Force
+python tests/install_test.py build/check/audacity-lrc-import-1.0.3-win64
+```
 
 ## 许可
 

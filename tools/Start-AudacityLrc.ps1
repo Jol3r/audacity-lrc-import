@@ -267,7 +267,7 @@ function Get-LrcAudacityReport {
 
     $dllOk = $false
     if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
-        Add-CheckResult -List $items -Status 'FAIL' -Name '已安装扩展 DLL' -Detail "未找到 $dllPath。请先把含原生模块的 v1.0.2 扩展安装到用户扩展目录后再启动（脚本不会写入安装目录）。"
+        Add-CheckResult -List $items -Status 'FAIL' -Name '已安装扩展 DLL' -Detail "未找到 $dllPath。请先把含原生模块的扩展安装到用户扩展目录后再启动（脚本不会写入安装目录）。"
     } else {
         $dllItem = Get-Item -LiteralPath $dllPath
         $canRead = $false

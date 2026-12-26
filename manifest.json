@@ -4,7 +4,7 @@
     "title": "LRC 歌词导入",
     "description": "把 .lrc 歌词文件导入为一条新的 Audacity 标签轨道（每句歌词一个区域标签）；支持菜单选择文件，也支持把 .lrc 直接拖进工程窗口。",
     "category": "lyrics",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "apiversion": 2,
     "actions": [
         {
