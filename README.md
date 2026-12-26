@@ -2,7 +2,7 @@
 
 在 Windows 版 Audacity 4.0.2 中，把 `.lrc` 歌词导入为标签轨道。每个文件创建一条以文件名命名的轨道，每句歌词对应一个时间区间。可以通过工具菜单选择文件，或启用首次拖放支持后把文件直接拖进工程。
 
-**v1.0.2** 新增了随 Audacity 启动的原生模块。启用后，重开软件也无需先用一次菜单或快捷键。
+**v1.0.2** 新增了随 Audacity 启动的原生模块。启动时成功加载模块后，可以直接将歌词拖入工程。
 
 ## 快速检查
 
@@ -32,10 +32,31 @@
 
 1. 退出 Audacity。在 `%LOCALAPPDATA%\Audacity\Audacity4\shortcuts.xml` 中为扩展导入动作绑定 `Ctrl+Alt+Shift+L`。已有文件时仅合并 [示例](docs/shortcuts-binding-example.xml) 中的 `<SC>` 节点，并确认没有快捷键冲突。没有文件时可复制示例并改名为 `shortcuts.xml`。
 2. 在 Windows 当前用户的环境变量 `AUDACITY_MODULES_PATH` 中加入已安装扩展的 `platform\windows\x86_64` **绝对路径**。请从资源管理器复制完整路径。保留原有目录，各目录用分号分隔。Audacity 会扫描目录里的 DLL，因此仅添加此专用目录。
-3. 启动并退出 Audacity，让它记录新模块。备份并打开 `%APPDATA%\Audacity\Audacity4.ini`。核对 `[ModulePath]` 下的 `lrc_import` 路径指向该 DLL，`[ModuleDateTime]` 下有对应的文件修改时间。确认文件可信后，在 `[Module]` 下将 `lrc_import=4`（新模块）改为 `lrc_import=1`（启用）。请勿修改其他模块或强行启用标记为加载失败的文件。
+3. 从资源管理器启动并退出 Audacity，让它记录新模块。备份并打开 `%APPDATA%\Audacity\Audacity4.ini`。核对 `[ModulePath]` 下的 `lrc_import` 路径指向该 DLL，`[ModuleDateTime]` 下有对应的文件修改时间。确认文件可信后，在 `[Module]` 下将 `lrc_import=4`（新模块）改为 `lrc_import=1`（启用）。请勿修改其他模块或强行启用标记为加载失败的文件。
 4. 再次启动 Audacity，进入工程后，直接把示例文件从资源管理器拖到轨道区域。无需提前按快捷键，插件会在接到文件后自动触发已绑定的动作。
 
 更新 DLL 可能使模块因修改时间变化而回到新模块状态。若拖放只在手动导入后生效，请依次检查模块目录、启用状态和快捷键。关闭自动加载时，退出 Audacity，将该模块设为 `0` 并从环境变量中仅移除本扩展目录。完整卸载时再移除本扩展的快捷键条目和扩展目录。
+
+### 有时拖放没反应
+
+Windows 上，已运行的启动器可能仍保留设置环境变量之前的值。先保存工程，完全退出 Audacity，重新打开原来的启动器，或直接从资源管理器打开平时使用的 `Audacity4.exe`。安装了多份 Audacity 时，请核对程序路径。不要把 DLL 再复制一份到另一个模块目录，否则负责拖放和读取文件列表的代码可能不会共享同一份数据。
+
+在 Windows 版 Audacity 4.0.2 的一次实际拖放测试中，工程内 36 条标签的文字、开始和结束时间与原文件逐条一致。另一次从不同入口启动时未触发导入。遇到此情况，请先检查上述路径和加载条件。
+
+若原启动器一直没有继承模块路径，可用随包附带的 [PowerShell 辅助脚本](tools/Start-AudacityLrc.ps1)。它适用于已按上面步骤启用模块的用户。在解压目录打开 PowerShell，先运行只读检查。
+
+```powershell
+$exe = 'C:\Program Files\Audacity 4\bin\Audacity4.exe'
+.\tools\Start-AudacityLrc.ps1 -AudacityExe $exe -CheckOnly
+```
+
+将 `$exe` 改为实际使用的程序路径。检查通过后，先保存工作并退出所有 Audacity 实例，再在同一个 PowerShell 窗口运行下面的命令。
+
+```powershell
+.\tools\Start-AudacityLrc.ps1 -AudacityExe $exe
+```
+
+该脚本只向这次启动的子进程补充模块目录，保留已有模块路径。它不会修改系统或用户环境变量、快捷键和模块启用项，也不会关闭已运行的 Audacity。平时能直接拖入歌词时无需使用它。
 
 ## 导入规则与限制
 
@@ -59,7 +80,7 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -municode -o build\native_drop_test.exe t
 .\build\native_drop_test.exe .\build\lrc_import_test.dll
 ```
 
-测试 DLL 只在独立进程的模拟窗口上使用。正式打包请使用 `build.cmd` 生成的 `platform\windows\x86_64\lrc_import.dll`，保留清单、两个 JS 文件、DLL 及其目录层级、快捷键示例、示例歌词、说明和许可文件。把这些文件压缩为 ZIP 后将扩展名改为 `.mext`，不要套入外层目录。
+测试 DLL 只在独立进程的模拟窗口上使用。正式打包请使用 `build.cmd` 生成的 `platform\windows\x86_64\lrc_import.dll`，保留清单、两个 JS 文件、DLL 及其目录层级、快捷键示例、示例歌词、启动辅助脚本、说明和许可文件。把这些文件压缩为 ZIP 后将扩展名改为 `.mext`，不要套入外层目录。
 
 ## 许可
 

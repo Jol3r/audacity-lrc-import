@@ -3,15 +3,16 @@
  *
  * Audacity 4 的 JS 扩展 API 没有文件选择框，也没有任意文件读取接口
  * （只有受限制的 api.filesystem / MuseApi.Interactive.info|warning|error|question）。
- * 这个 DLL 通过官方原生扩展 ABI（extension_dispatch_v0）提供两个能力：
+ * 同一个 DLL 既是启动时注册拖放的原生模块，也通过 extension_dispatch_v0 供 JS 调用。
  *
  *   "pickFile"  (args: [默认目录(可选字符串)]) -> 返回选中的文件完整路径；取消返回空字符串
  *                使用系统标准“打开文件”对话框（IFileOpenDialog）。
  *   "readText"  (args: [文件完整路径]) -> 返回文件文本（UTF-8 字符串，已自动识别 BOM/UTF-16/ANSI）
  *   "ping"      () -> 返回版本字符串，用于自检
  *
- * 只做这两件事，不写文件、不联网、不执行任何外部程序。
- * 编译：gcc -std=c11 -O2 -shared -static-libgcc -o lrc_import.dll lrc_import.c -lole32 -loleaut32 -luuid -lshlwapi
+ *   "installDropSupport" / "takeDroppedPaths" 注册 OLE 拖放目标并取走待导入的文件路径。
+ *   "refreshUi" 在工程提交后通过撤销和重做快捷键刷新标签轨道。
+ * 使用仓库根目录的 build.cmd 编译正式版，测试版的编译参数见 README.md。
  */
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
