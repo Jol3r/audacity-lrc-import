@@ -1,0 +1,8 @@
+/build/
+/dist/
+/platform/
+*.dll
+*.exe
+*.obj
+*.o
+*.mext
